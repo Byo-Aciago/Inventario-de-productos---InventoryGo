@@ -13,8 +13,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.InventoryGO" ><!-- Tema MaterialD -->
 
+        <!-- Tu nueva pantalla de inicio -->
         <activity
-            android:name=".MainActivity"
+            android:name=".SplashActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -22,8 +23,14 @@
             </intent-filter>
         </activity>
 
-        <!-- Asegúrate de agregar esta línea -->
+        <!-- Tu pantalla principal (ahora sin el intent-filter) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+
+        <!-- Presentacion de pantallas -->
         <activity android:name=".AgregarProductoActivity" />
+        <activity android:name=".DetalleProductoActivity" />
 
     </application>
 </manifest>

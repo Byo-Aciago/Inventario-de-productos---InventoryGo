@@ -5,21 +5,28 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:padding="16dp">
 
-    <TextView
-        android:id="@+id/tvTitulo"
-        android:layout_width="wrap_content"
+    <!-- Buscador en tiempo real -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilBuscador"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Inventario de la tienda - InventoryGo"
-        android:textStyle="bold"
-        android:textSize="18sp"
-        android:textColor="#d92828"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="16dp"
+        app:startIconDrawable="@android:drawable/ic_menu_search"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etBuscador"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Buscar producto..."
+            android:inputType="text"/>
+    </com.google.android.material.textfield.TextInputLayout>
 
     <ListView
         android:id="@+id/listViewProductos"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/tvTitulo"
+        android:layout_below="@id/tilBuscador"
         android:layout_above="@id/btnAgregar"
         android:divider="@android:color/transparent"
         android:dividerHeight="8dp"/>
@@ -32,4 +39,5 @@
         android:text="+ Agregar producto"
         android:layout_marginTop="16dp"
         app:backgroundTint="#d92828"/>
+
 </RelativeLayout>

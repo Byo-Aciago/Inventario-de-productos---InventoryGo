@@ -21,6 +21,8 @@ public class Producto implements Serializable {
     public double getPrecioUnitario() { return precioUnitario; }
     public byte[] getImagenBytes() { return imagenBytes; }
 
+
+
     public double getTotal() {
         return cantidad * precioUnitario;
     }

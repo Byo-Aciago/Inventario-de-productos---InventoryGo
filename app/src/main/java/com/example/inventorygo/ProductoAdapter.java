@@ -1,10 +1,13 @@
 package com.example.inventorygo;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.ImageView;
 import android.widget.TextView;
 import java.util.List;
 
@@ -20,28 +23,28 @@ public class ProductoAdapter extends ArrayAdapter<Producto> {
             convertView = LayoutInflater.from(getContext()).inflate(R.layout.item_producto, parent, false);
         }
 
+        // 1. Obtener el producto actual
         Producto producto = getItem(position);
 
+        // 2. Vincular los componentes usando los IDs exactos del XML
+        ImageView ivFoto = convertView.findViewById(R.id.ivFotoProducto);
         TextView tvNombre = convertView.findViewById(R.id.tvNombreProducto);
-        TextView tvDetalles = convertView.findViewById(R.id.tvDetallesProducto);
-        android.widget.ImageView ivFoto = convertView.findViewById(R.id.ivFotoProducto); // Enlazamos la imagen
+        TextView tvCantidad = convertView.findViewById(R.id.tvCantidadProducto);
+        TextView tvPrecio = convertView.findViewById(R.id.tvPrecioProducto);
 
+        // 3. Asignar los textos
         if (producto != null) {
             tvNombre.setText(producto.getNombre());
-            String detalles = String.format("Q %.2f - %d unidades - Total: Q %.2f",
-                    producto.getPrecioUnitario(), producto.getCantidad(), producto.getTotal());
-            tvDetalles.setText(detalles);
+            tvCantidad.setText("Cantidad: " + producto.getCantidad());
+            tvPrecio.setText(String.format("Q. %.2f", producto.getPrecioUnitario()));
 
-            // Verificación si trae imagen
+            // 4. Cargar la foto o dejar el fondo gris claro
             if (producto.getImagenBytes() != null) {
-                // Convertimos los bytes de regreso a Bitmap
-                android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeByteArray(
+                Bitmap bitmap = BitmapFactory.decodeByteArray(
                         producto.getImagenBytes(), 0, producto.getImagenBytes().length);
                 ivFoto.setImageBitmap(bitmap);
             } else {
-                // Si no hay foto, se queda gris
-                ivFoto.setImageDrawable(null);
-
+                ivFoto.setImageDrawable(null); // Muestra el fondo gris #E0E0E0
             }
         }
 
