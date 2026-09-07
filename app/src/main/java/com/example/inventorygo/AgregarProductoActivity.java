@@ -1,13 +1,17 @@
 package com.example.inventorygo;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import com.google.android.material.textfield.TextInputEditText;
 
 public class AgregarProductoActivity extends AppCompatActivity {
@@ -16,11 +20,11 @@ public class AgregarProductoActivity extends AppCompatActivity {
     private TextView tvEstadoFoto;
     private Bitmap fotoBitmap = null;
 
-    // Contenedores para la validación visual
     private com.google.android.material.textfield.TextInputLayout tilNombre;
     private com.google.android.material.textfield.TextInputLayout tilCantidad;
     private com.google.android.material.textfield.TextInputLayout tilPrecio;
 
+    // Lanzador para la cámara
     private final ActivityResultLauncher<Void> tomarFotoLauncher = registerForActivityResult(
             new ActivityResultContracts.TakePicturePreview(),
             result -> {
@@ -30,14 +34,25 @@ public class AgregarProductoActivity extends AppCompatActivity {
                 }
             });
 
-    // Lanzador para abrir la galería
+    // Lanzador para pedir el permiso de la cámara
+    private final ActivityResultLauncher<String> pedirPermisoCamaraLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            isGranted -> {
+                if (isGranted) {
+                    // Si el usuario acepta se abre la camara
+                    tomarFotoLauncher.launch(null);
+                } else {
+                    // Si el usuario rechaza se muestra un mensaje
+                    Toast.makeText(this, "Se necesita permiso para usar la cámara", Toast.LENGTH_SHORT).show();
+                }
+            });
+
+    // Lanzador para la galería
     private final ActivityResultLauncher<String> seleccionarGaleriaLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
             uri -> {
                 if (uri != null) {
                     try {
-                        // Android devuelve un 'Uri'. Lo convertimos a 'Bitmap' para que
-                        // funcione perfectamente con tu lógica actual de guardado.
                         java.io.InputStream inputStream = getContentResolver().openInputStream(uri);
                         fotoBitmap = android.graphics.BitmapFactory.decodeStream(inputStream);
                         tvEstadoFoto.setText("Foto de galería cargada con éxito");
@@ -54,12 +69,10 @@ public class AgregarProductoActivity extends AppCompatActivity {
         setContentView(R.layout.activity_agregar_producto);
         setTitle("Nuevo producto");
 
-        // Vinculación de contenedores
         tilNombre = findViewById(R.id.tilNombre);
         tilCantidad = findViewById(R.id.tilCantidad);
         tilPrecio = findViewById(R.id.tilPrecio);
 
-        // Vinculación de campos de texto
         etNombre = findViewById(R.id.etNombre);
         etCantidad = findViewById(R.id.etCantidad);
         etPrecio = findViewById(R.id.etPrecio);
@@ -69,7 +82,6 @@ public class AgregarProductoActivity extends AppCompatActivity {
         Button btnGuardar = findViewById(R.id.btnGuardar);
         Button btnCancelar = findViewById(R.id.btnCancelar);
 
-        // Este es para que mi botón muestre un mensaje con las dos opciones
         btnFoto.setOnClickListener(v -> {
             String[] opciones = {"Tomar con la cámara", "Elegir de la galería"};
 
@@ -77,11 +89,13 @@ public class AgregarProductoActivity extends AppCompatActivity {
                     .setTitle("Selecciona una opción")
                     .setItems(opciones, (dialog, which) -> {
                         if (which == 0) {
-                            // Si elige la opción 0 (Cámara)
-                            tomarFotoLauncher.launch(null);
+                            // Verificacion de permiso de camara antes de lanzar la camara
+                            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                tomarFotoLauncher.launch(null);
+                            } else {
+                                pedirPermisoCamaraLauncher.launch(Manifest.permission.CAMERA);
+                            }
                         } else if (which == 1) {
-                            // Si elige la opción 1 (Galería)
-                            // Le pasamos "image/*" para que solo muestre imágenes
                             seleccionarGaleriaLauncher.launch("image/*");
                         }
                     })
@@ -91,7 +105,6 @@ public class AgregarProductoActivity extends AppCompatActivity {
         btnCancelar.setOnClickListener(v -> finish());
 
         btnGuardar.setOnClickListener(v -> {
-            // Limpiamos errores previos
             tilNombre.setError(null);
             tilCantidad.setError(null);
             tilPrecio.setError(null);
@@ -102,7 +115,6 @@ public class AgregarProductoActivity extends AppCompatActivity {
 
             boolean esValido = true;
 
-            // Validaciones con setError
             if (nombre.isEmpty()) {
                 tilNombre.setError("El nombre es obligatorio");
                 esValido = false;

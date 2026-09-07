@@ -6,10 +6,11 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ListView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.ArrayList;
 
@@ -17,6 +18,7 @@ public class MainActivity extends AppCompatActivity {
     private ArrayList<Producto> listaProductos;
     private ArrayList<Producto> listaOriginal;
     private ProductoAdapter adapter;
+    private DatabaseHelper dbHelper;
 
     // Lanzador para agregar
     private final ActivityResultLauncher<Intent> agregarProductoLauncher = registerForActivityResult(
@@ -33,16 +35,15 @@ public class MainActivity extends AppCompatActivity {
                     }
 
                     if (nuevoProducto != null) {
-                        listaProductos.add(nuevoProducto);
-                        listaOriginal.add(nuevoProducto);
-                        adapter.notifyDataSetChanged();
-                        guardarInventario();
+                        // Guardar en SQLite
+                        dbHelper.insertarProducto(nuevoProducto);
+                        actualizarListaDesdeDB(); // Refrescar la vista
                         Snackbar.make(findViewById(android.R.id.content), "Producto agregado exitosamente", Snackbar.LENGTH_SHORT).show();
                     }
                 }
             });
 
-    // NUEVO: Lanzador para editar
+    // Lanzador para editar
     private final ActivityResultLauncher<Intent> editarProductoLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -56,20 +57,10 @@ public class MainActivity extends AppCompatActivity {
                         productoActualizado = temp;
                     }
 
-                    int posicion = result.getData().getIntExtra("posicion", -1);
-
-                    if (productoActualizado != null && posicion != -1) {
-                        // Buscamos el producto viejo para actualizar ambas listas
-                        Producto productoViejo = listaProductos.get(posicion);
-                        int posicionOriginal = listaOriginal.indexOf(productoViejo);
-
-                        listaProductos.set(posicion, productoActualizado);
-                        if (posicionOriginal != -1) {
-                            listaOriginal.set(posicionOriginal, productoActualizado);
-                        }
-
-                        adapter.notifyDataSetChanged();
-                        guardarInventario();
+                    if (productoActualizado != null) {
+                        // Actualizar en SQLite usando su ID
+                        dbHelper.actualizarProducto(productoActualizado);
+                        actualizarListaDesdeDB(); // Refrescar la vista
                         Snackbar.make(findViewById(android.R.id.content), "Producto actualizado correctamente", Snackbar.LENGTH_SHORT).show();
                     }
                 }
@@ -80,15 +71,50 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        cargarInventario();
+        // Inicializar SQLite
+        dbHelper = new DatabaseHelper(this);
 
-        ListView listView = findViewById(R.id.listViewProductos);
+        RecyclerView recyclerView = findViewById(R.id.recyclerViewProductos);
         Button btnAgregar = findViewById(R.id.btnAgregar);
         EditText etBuscador = findViewById(R.id.etBuscador);
 
-        adapter = new ProductoAdapter(this, listaProductos);
-        listView.setAdapter(adapter);
+        // Configurar RecyclerView
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
+        // Cargar datos iniciales desde la base de datos
+        listaOriginal = dbHelper.obtenerTodosLosProductos();
+        listaProductos = new ArrayList<>(listaOriginal);
+
+        // Configurar Adaptador con los taps
+        adapter = new ProductoAdapter(listaProductos, new ProductoAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(Producto producto) {
+                // Tap normal: Editar
+                Intent intent = new Intent(MainActivity.this, DetalleProductoActivity.class);
+                intent.putExtra("producto_editar", producto);
+                editarProductoLauncher.launch(intent);
+            }
+
+            @Override
+            public void onItemLongClick(Producto producto) {
+                // Tap largo: Eliminar
+                new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Eliminar Producto")
+                        .setMessage("¿Estás seguro de que deseas eliminar este producto?")
+                        .setPositiveButton("Sí, eliminar", (dialog, which) -> {
+                            // Eliminar de SQLite
+                            dbHelper.eliminarProducto(producto.getId());
+                            actualizarListaDesdeDB();
+                            Snackbar.make(findViewById(android.R.id.content), "Producto eliminado", Snackbar.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Cancelar", null)
+                        .show();
+            }
+        });
+
+        recyclerView.setAdapter(adapter);
+
+        // Configurar buscador
         etBuscador.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -107,71 +133,25 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
                 }
-                adapter.notifyDataSetChanged();
+                adapter.actualizarLista(listaProductos);
             }
 
             @Override
             public void afterTextChanged(Editable s) {}
         });
 
-        // NUEVO: Clic normal para abrir los detalles y editar
-        listView.setOnItemClickListener((parent, view, position, id) -> {
-            Producto productoSeleccionado = listaProductos.get(position);
-            Intent intent = new Intent(MainActivity.this, DetalleProductoActivity.class);
-            intent.putExtra("producto_editar", productoSeleccionado);
-            intent.putExtra("posicion", position);
-            editarProductoLauncher.launch(intent);
-        });
-
-        // Clic largo para eliminar
-        listView.setOnItemLongClickListener((parent, view, position, id) -> {
-            new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Eliminar Producto")
-                    .setMessage("¿Estás seguro de que deseas eliminar este producto?")
-                    .setPositiveButton("Sí, eliminar", (dialog, which) -> {
-                        Producto productoAEliminar = listaProductos.get(position);
-                        listaProductos.remove(productoAEliminar);
-                        listaOriginal.remove(productoAEliminar);
-
-                        adapter.notifyDataSetChanged();
-                        guardarInventario();
-                        Snackbar.make(findViewById(android.R.id.content), "Producto eliminado", Snackbar.LENGTH_SHORT).show();
-                    })
-                    .setNegativeButton("Cancelar", null)
-                    .show();
-            return true;
-        });
-
+        // Botón Agregar
         btnAgregar.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, AgregarProductoActivity.class);
             agregarProductoLauncher.launch(intent);
         });
     }
 
-    private void guardarInventario() {
-        try {
-            java.io.FileOutputStream fos = openFileOutput("inventario.dat", MODE_PRIVATE);
-            java.io.ObjectOutputStream oos = new java.io.ObjectOutputStream(fos);
-            oos.writeObject(listaOriginal);
-            oos.close();
-            fos.close();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    private void cargarInventario() {
-        try {
-            java.io.FileInputStream fis = openFileInput("inventario.dat");
-            java.io.ObjectInputStream ois = new java.io.ObjectInputStream(fis);
-            listaOriginal = (java.util.ArrayList<Producto>) ois.readObject();
-            ois.close();
-            fis.close();
-        } catch (Exception e) {
-            listaOriginal = new java.util.ArrayList<>();
-        }
-
-        listaProductos = new java.util.ArrayList<>();
+    // Metodo de apoyo para recargar la lista directamente desde SQLite
+    private void actualizarListaDesdeDB() {
+        listaOriginal = dbHelper.obtenerTodosLosProductos();
+        listaProductos.clear();
         listaProductos.addAll(listaOriginal);
+        adapter.actualizarLista(listaProductos);
     }
 }

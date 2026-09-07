@@ -1,53 +1,82 @@
 package com.example.inventorygo;
 
-import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 
-public class ProductoAdapter extends ArrayAdapter<Producto> {
+public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.ProductoViewHolder> {
 
-    public ProductoAdapter(Context context, List<Producto> productos) {
-        super(context, 0, productos);
+    private List<Producto> productos;
+    private OnItemClickListener listener;
+
+    // Interfaz para manejar los clics desde el MainActivity
+    public interface OnItemClickListener {
+        void onItemClick(Producto producto);
+        void onItemLongClick(Producto producto);
+    }
+
+    public ProductoAdapter(List<Producto> productos, OnItemClickListener listener) {
+        this.productos = productos;
+        this.listener = listener;
+    }
+
+    public void actualizarLista(List<Producto> nuevaLista) {
+        this.productos = nuevaLista;
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public ProductoViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_producto, parent, false);
+        return new ProductoViewHolder(view);
     }
 
     @Override
-    public View getView(int position, View convertView, ViewGroup parent) {
-        if (convertView == null) {
-            convertView = LayoutInflater.from(getContext()).inflate(R.layout.item_producto, parent, false);
+    public void onBindViewHolder(@NonNull ProductoViewHolder holder, int position) {
+        Producto producto = productos.get(position);
+
+        holder.tvNombre.setText(producto.getNombre());
+        holder.tvCantidad.setText("Cantidad: " + producto.getCantidad());
+        holder.tvPrecio.setText(String.format("Q. %.2f", producto.getPrecioUnitario()));
+
+        if (producto.getImagenBytes() != null) {
+            Bitmap bitmap = BitmapFactory.decodeByteArray(producto.getImagenBytes(), 0, producto.getImagenBytes().length);
+            holder.ivFoto.setImageBitmap(bitmap);
+        } else {
+            holder.ivFoto.setImageDrawable(null); // Muestra el fondo gris
         }
 
-        // 1. Obtener el producto actual
-        Producto producto = getItem(position);
+        // Configurar los clics
+        holder.itemView.setOnClickListener(v -> listener.onItemClick(producto));
+        holder.itemView.setOnLongClickListener(v -> {
+            listener.onItemLongClick(producto);
+            return true;
+        });
+    }
 
-        // 2. Vincular los componentes usando los IDs exactos del XML
-        ImageView ivFoto = convertView.findViewById(R.id.ivFotoProducto);
-        TextView tvNombre = convertView.findViewById(R.id.tvNombreProducto);
-        TextView tvCantidad = convertView.findViewById(R.id.tvCantidadProducto);
-        TextView tvPrecio = convertView.findViewById(R.id.tvPrecioProducto);
+    @Override
+    public int getItemCount() {
+        return productos.size();
+    }
 
-        // 3. Asignar los textos
-        if (producto != null) {
-            tvNombre.setText(producto.getNombre());
-            tvCantidad.setText("Cantidad: " + producto.getCantidad());
-            tvPrecio.setText(String.format("Q. %.2f", producto.getPrecioUnitario()));
+    public static class ProductoViewHolder extends RecyclerView.ViewHolder {
+        ImageView ivFoto;
+        TextView tvNombre, tvCantidad, tvPrecio;
 
-            // 4. Cargar la foto o dejar el fondo gris claro
-            if (producto.getImagenBytes() != null) {
-                Bitmap bitmap = BitmapFactory.decodeByteArray(
-                        producto.getImagenBytes(), 0, producto.getImagenBytes().length);
-                ivFoto.setImageBitmap(bitmap);
-            } else {
-                ivFoto.setImageDrawable(null); // Muestra el fondo gris #E0E0E0
-            }
+        public ProductoViewHolder(@NonNull View itemView) {
+            super(itemView);
+            ivFoto = itemView.findViewById(R.id.ivFotoProducto);
+            tvNombre = itemView.findViewById(R.id.tvNombreProducto);
+            tvCantidad = itemView.findViewById(R.id.tvCantidadProducto);
+            tvPrecio = itemView.findViewById(R.id.tvPrecioProducto);
         }
-
-        return convertView;
     }
 }

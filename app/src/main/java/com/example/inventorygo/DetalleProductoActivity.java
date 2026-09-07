@@ -17,7 +17,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
     private ImageView ivDetalleFoto;
 
     private byte[] imagenActualBytes = null;
-    private int posicionActual = -1;
+    private int idProductoActual = -1; // Para guardar el ID de SQLite
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,24 +25,18 @@ public class DetalleProductoActivity extends AppCompatActivity {
         setContentView(R.layout.activity_detalle_producto);
         setTitle("Detalle y Edición");
 
-        // Vincular vistas
         tilDetalleNombre = findViewById(R.id.tilDetalleNombre);
         tilDetalleCantidad = findViewById(R.id.tilDetalleCantidad);
         tilDetallePrecio = findViewById(R.id.tilDetallePrecio);
-
         etDetalleNombre = findViewById(R.id.etDetalleNombre);
         etDetalleCantidad = findViewById(R.id.etDetalleCantidad);
         etDetallePrecio = findViewById(R.id.etDetallePrecio);
-
         ivDetalleFoto = findViewById(R.id.ivDetalleFoto);
         Button btnActualizar = findViewById(R.id.btnActualizar);
         Button btnRegresar = findViewById(R.id.btnRegresar);
 
-        // 1. Recibir los datos del producto seleccionado
         Producto producto = null;
         if (getIntent().hasExtra("producto_editar")) {
-            posicionActual = getIntent().getIntExtra("posicion", -1);
-
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                 producto = getIntent().getSerializableExtra("producto_editar", Producto.class);
             } else {
@@ -52,8 +46,8 @@ public class DetalleProductoActivity extends AppCompatActivity {
             }
         }
 
-        // 2. Mostrar los datos en la pantalla
         if (producto != null) {
+            idProductoActual = producto.getId(); // Guardamos el ID
             etDetalleNombre.setText(producto.getNombre());
             etDetalleCantidad.setText(String.valueOf(producto.getCantidad()));
             etDetallePrecio.setText(String.valueOf(producto.getPrecioUnitario()));
@@ -65,10 +59,8 @@ public class DetalleProductoActivity extends AppCompatActivity {
             }
         }
 
-        // 3. Botón Regresar
         btnRegresar.setOnClickListener(v -> finish());
 
-        // 4. Botón Actualizar (con validaciones)
         btnActualizar.setOnClickListener(v -> {
             tilDetalleNombre.setError(null);
             tilDetalleCantidad.setError(null);
@@ -97,12 +89,11 @@ public class DetalleProductoActivity extends AppCompatActivity {
             int cantidad = Integer.parseInt(cantidadStr);
             double precio = Double.parseDouble(precioStr);
 
-            // Creamos un producto con los nuevos datos pero conservando la foto original
-            Producto productoActualizado = new Producto(nombre, cantidad, precio, imagenActualBytes);
+            // Creacion del producto usando el constructor con el ID
+            Producto productoActualizado = new Producto(idProductoActual, nombre, cantidad, precio, imagenActualBytes);
 
             Intent intentResultado = new Intent();
             intentResultado.putExtra("producto_actualizado", productoActualizado);
-            intentResultado.putExtra("posicion", posicionActual);
             setResult(RESULT_OK, intentResultado);
             finish();
         });

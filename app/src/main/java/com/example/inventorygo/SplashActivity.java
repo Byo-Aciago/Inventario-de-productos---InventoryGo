@@ -13,18 +13,16 @@ public class SplashActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
-        // Ocultar la barra de título superior para que se vea a pantalla completa
+        // setContentView(R.layout.activity_second_splash);
+
         if (getSupportActionBar() != null) {
             getSupportActionBar().hide();
         }
 
-        // Temporizador de 2500 milisegundos (2.5 segundos)
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            // Saltamos a la pantalla principal
-            Intent intent = new Intent(SplashActivity.this, MainActivity.class);
+            // Presentacion del login activity
+            Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
             startActivity(intent);
-
-            // Cerramos el Splash Screen para que no se pueda regresar a él con el botón "Atrás"
             finish();
         }, 2500);
     }

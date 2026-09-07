@@ -22,14 +22,14 @@
             android:inputType="text"/>
     </com.google.android.material.textfield.TextInputLayout>
 
-    <ListView
-        android:id="@+id/listViewProductos"
+    <!-- RecyclerView -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerViewProductos"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/tilBuscador"
         android:layout_above="@id/btnAgregar"
-        android:divider="@android:color/transparent"
-        android:dividerHeight="8dp"/>
+        android:layout_marginBottom="8dp"/>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnAgregar"
