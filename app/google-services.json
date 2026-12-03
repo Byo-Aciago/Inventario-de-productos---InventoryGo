@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "670214531920",
+    "project_id": "inventorygo-98630",
+    "storage_bucket": "inventorygo-98630.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:670214531920:android:82ec50644a208d8b6b1a55",
+        "android_client_info": {
+          "package_name": "com.example.inventorygo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzKM_In4jkXtJd5sUh_z-NJmDpXbL9Sv0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

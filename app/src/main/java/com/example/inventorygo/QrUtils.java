@@ -1,0 +1,63 @@
+package com.example.inventorygo;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Log;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Locale;
+
+public class QrUtils {
+
+    private static final String TAG = "QrUtils";
+
+    public static String generarTextoQr(int id, String nombre, String descripcion, int cantidad, double precio) {
+        StringBuilder builder = new StringBuilder();
+        if (id > 0) {
+            builder.append("ID: ").append(id).append("\n");
+        }
+        builder.append("Producto: ").append(nombre != null ? nombre.trim() : "").append("\n");
+        if (descripcion != null && !descripcion.trim().isEmpty()) {
+            builder.append("Descripción: ").append(descripcion.trim()).append("\n");
+        }
+        builder.append("Cantidad: ").append(cantidad).append("\n");
+        builder.append(String.format(Locale.US, "Precio: Q%.2f", precio));
+        return builder.toString();
+    }
+
+    public static String generarTextoQr(int id, String nombre, int cantidad, double precio) {
+        return generarTextoQr(id, nombre, null, cantidad, precio);
+    }
+
+    public static String guardarBitmapQrEnDisco(Context context, Bitmap bitmap, String fileName) {
+        if (context == null || bitmap == null || fileName == null) return null;
+        try {
+            File qrsDir = new File(context.getFilesDir(), "qrs");
+            if (!qrsDir.exists()) {
+                qrsDir.mkdirs();
+            }
+            File qrFile = new File(qrsDir, fileName);
+            try (FileOutputStream fos = new FileOutputStream(qrFile)) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            }
+            Log.d(TAG, "QR guardado exitosamente en: " + qrFile.getAbsolutePath());
+            return qrFile.getAbsolutePath();
+        } catch (Exception e) {
+            Log.e(TAG, "Error al guardar la imagen QR en disco", e);
+            return null;
+        }
+    }
+
+    public static Bitmap cargarBitmapDesdeDisco(String path) {
+        if (path != null && !path.trim().isEmpty()) {
+            File file = new File(path);
+            if (file.exists() && file.length() > 0) {
+                Log.d(TAG, "Cargando QR existente desde disco: " + path);
+                return BitmapFactory.decodeFile(path);
+            }
+        }
+        return null;
+    }
+}
