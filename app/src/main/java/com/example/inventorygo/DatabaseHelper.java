@@ -10,7 +10,7 @@ import java.util.ArrayList;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "InventarioDB";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 3;
     private static final String TABLE_PRODUCTOS = "productos";
 
     public DatabaseHelper(Context context) {
@@ -24,17 +24,27 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "nombre TEXT, " +
                 "cantidad INTEGER, " +
                 "precio REAL, " +
-                "imagen BLOB)";
+                "imagen BLOB, " +
+                "qr_path TEXT, " +
+                "descripcion TEXT)";
         db.execSQL(createTable);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_PRODUCTOS);
-        onCreate(db);
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_PRODUCTOS + " ADD COLUMN qr_path TEXT");
+            } catch (Exception ignored) {}
+        }
+        if (oldVersion < 3) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_PRODUCTOS + " ADD COLUMN descripcion TEXT");
+            } catch (Exception ignored) {}
+        }
     }
 
-    //  CRUD
+    // CRUD
 
     // Create
     public long insertarProducto(Producto producto) {
@@ -44,6 +54,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("cantidad", producto.getCantidad());
         values.put("precio", producto.getPrecioUnitario());
         values.put("imagen", producto.getImagenBytes());
+        values.put("qr_path", producto.getQrPath());
+        values.put("descripcion", producto.getDescripcion());
         long id = db.insert(TABLE_PRODUCTOS, null, values);
         db.close();
         return id;
@@ -56,14 +68,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_PRODUCTOS, null);
 
         if (cursor.moveToFirst()) {
+            int idxQrPath = cursor.getColumnIndex("qr_path");
+            int idxDescripcion = cursor.getColumnIndex("descripcion");
             do {
                 int id = cursor.getInt(0);
                 String nombre = cursor.getString(1);
                 int cantidad = cursor.getInt(2);
                 double precio = cursor.getDouble(3);
                 byte[] imagen = cursor.getBlob(4);
+                String qrPath = (idxQrPath != -1) ? cursor.getString(idxQrPath) : null;
+                String descripcion = (idxDescripcion != -1) ? cursor.getString(idxDescripcion) : null;
 
-                lista.add(new Producto(id, nombre, cantidad, precio, imagen));
+                lista.add(new Producto(id, nombre, descripcion, cantidad, precio, imagen, qrPath));
             } while (cursor.moveToNext());
         }
         cursor.close();
@@ -79,6 +95,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("cantidad", producto.getCantidad());
         values.put("precio", producto.getPrecioUnitario());
         values.put("imagen", producto.getImagenBytes());
+        values.put("qr_path", producto.getQrPath());
+        values.put("descripcion", producto.getDescripcion());
 
         db.update(TABLE_PRODUCTOS, values, "id = ?", new String[]{String.valueOf(producto.getId())});
         db.close();

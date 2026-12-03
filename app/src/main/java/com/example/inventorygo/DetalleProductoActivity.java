@@ -4,20 +4,28 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 public class DetalleProductoActivity extends AppCompatActivity {
 
-    private TextInputLayout tilDetalleNombre, tilDetalleCantidad, tilDetallePrecio;
-    private TextInputEditText etDetalleNombre, etDetalleCantidad, etDetallePrecio;
+    private TextInputLayout tilDetalleNombre, tilDetalleDescripcion, tilDetalleCantidad, tilDetallePrecio;
+    private TextInputEditText etDetalleNombre, etDetalleDescripcion, etDetalleCantidad, etDetallePrecio;
     private ImageView ivDetalleFoto;
 
     private byte[] imagenActualBytes = null;
     private int idProductoActual = -1; // Para guardar el ID de SQLite
+    private String qrPathActual = null; // Ruta del archivo QR guardado
+
+    private final QrCodeApiClient qrApiClient = new QrCodeApiClient();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,14 +34,26 @@ public class DetalleProductoActivity extends AppCompatActivity {
         setTitle("Detalle y Edición");
 
         tilDetalleNombre = findViewById(R.id.tilDetalleNombre);
+        tilDetalleDescripcion = findViewById(R.id.tilDetalleDescripcion);
         tilDetalleCantidad = findViewById(R.id.tilDetalleCantidad);
         tilDetallePrecio = findViewById(R.id.tilDetallePrecio);
+
         etDetalleNombre = findViewById(R.id.etDetalleNombre);
+        etDetalleDescripcion = findViewById(R.id.etDetalleDescripcion);
         etDetalleCantidad = findViewById(R.id.etDetalleCantidad);
         etDetallePrecio = findViewById(R.id.etDetallePrecio);
+
         ivDetalleFoto = findViewById(R.id.ivDetalleFoto);
+        Button btnGenerarQr = findViewById(R.id.btnGenerarQr);
         Button btnActualizar = findViewById(R.id.btnActualizar);
         Button btnRegresar = findViewById(R.id.btnRegresar);
+
+        ScrollView scrollViewDetalle = findViewById(R.id.scrollViewDetalle);
+        MaterialCardView cardContenedorQr = findViewById(R.id.cardContenedorQr);
+        ProgressBar pbCargandoQr = findViewById(R.id.pbCargandoQr);
+        ImageView ivQrCode = findViewById(R.id.ivQrCode);
+        TextView tvErrorQr = findViewById(R.id.tvErrorQr);
+        TextView tvTextoQr = findViewById(R.id.tvTextoQr);
 
         Producto producto = null;
         if (getIntent().hasExtra("producto_editar")) {
@@ -47,8 +67,13 @@ public class DetalleProductoActivity extends AppCompatActivity {
         }
 
         if (producto != null) {
-            idProductoActual = producto.getId(); // Guardamos el ID
+            idProductoActual = producto.getId();
+            qrPathActual = producto.getQrPath();
+
             etDetalleNombre.setText(producto.getNombre());
+            if (producto.getDescripcion() != null) {
+                etDetalleDescripcion.setText(producto.getDescripcion());
+            }
             etDetalleCantidad.setText(String.valueOf(producto.getCantidad()));
             etDetallePrecio.setText(String.valueOf(producto.getPrecioUnitario()));
 
@@ -57,7 +82,85 @@ public class DetalleProductoActivity extends AppCompatActivity {
                 Bitmap bitmap = BitmapFactory.decodeByteArray(imagenActualBytes, 0, imagenActualBytes.length);
                 ivDetalleFoto.setImageBitmap(bitmap);
             }
+
+            // Si ya existe un QR guardado localmente en disco, cargarlo directamente sin llamar a la red
+            if (qrPathActual != null && !qrPathActual.trim().isEmpty()) {
+                Bitmap qrBitmap = QrUtils.cargarBitmapDesdeDisco(qrPathActual);
+                if (qrBitmap != null) {
+                    cardContenedorQr.setVisibility(View.VISIBLE);
+                    pbCargandoQr.setVisibility(View.GONE);
+                    ivQrCode.setImageBitmap(qrBitmap);
+                    ivQrCode.setVisibility(View.VISIBLE);
+                    tvErrorQr.setVisibility(View.GONE);
+                    tvTextoQr.setText(QrUtils.generarTextoQr(idProductoActual, producto.getNombre(), producto.getDescripcion(), producto.getCantidad(), producto.getPrecioUnitario()));
+                }
+            }
         }
+
+        btnGenerarQr.setOnClickListener(v -> {
+            tilDetalleNombre.setError(null);
+            String nombre = etDetalleNombre.getText().toString().trim();
+            if (nombre.isEmpty()) {
+                tilDetalleNombre.setError("Ingresa al menos el nombre del producto para generar el QR");
+                return;
+            }
+
+            String descripcion = etDetalleDescripcion.getText().toString().trim();
+            String cantStr = etDetalleCantidad.getText().toString().trim();
+            String precStr = etDetallePrecio.getText().toString().trim();
+
+            int cant = 0;
+            double prec = 0.0;
+
+            try {
+                if (!cantStr.isEmpty()) cant = Integer.parseInt(cantStr);
+            } catch (NumberFormatException ignored) {}
+
+            try {
+                if (!precStr.isEmpty()) prec = Double.parseDouble(precStr);
+            } catch (NumberFormatException ignored) {}
+
+            String textoQr = QrUtils.generarTextoQr(idProductoActual, nombre, descripcion, cant, prec);
+            tvTextoQr.setText(textoQr);
+
+            cardContenedorQr.setVisibility(View.VISIBLE);
+            pbCargandoQr.setVisibility(View.VISIBLE);
+            ivQrCode.setVisibility(View.GONE);
+            tvErrorQr.setVisibility(View.GONE);
+
+            if (scrollViewDetalle != null) {
+                scrollViewDetalle.post(() -> scrollViewDetalle.fullScroll(View.FOCUS_DOWN));
+            }
+
+            qrApiClient.generarQrCode(textoQr, new QrCodeApiClient.QrCallback() {
+                @Override
+                public void onSuccess(Bitmap qrBitmap) {
+                    pbCargandoQr.setVisibility(View.GONE);
+                    ivQrCode.setImageBitmap(qrBitmap);
+                    ivQrCode.setVisibility(View.VISIBLE);
+                    tvErrorQr.setVisibility(View.GONE);
+
+                    // Guardar QR en almacenamiento interno del dispositivo
+                    String fileName = "qr_prod_" + (idProductoActual > 0 ? idProductoActual : System.currentTimeMillis()) + ".png";
+                    qrPathActual = QrUtils.guardarBitmapQrEnDisco(DetalleProductoActivity.this, qrBitmap, fileName);
+
+                    // Registrar evento de Analytics
+                    AnalyticsHelper.logQrGenerado(DetalleProductoActivity.this, idProductoActual, nombre, false);
+
+                    if (scrollViewDetalle != null) {
+                        scrollViewDetalle.post(() -> scrollViewDetalle.fullScroll(View.FOCUS_DOWN));
+                    }
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    pbCargandoQr.setVisibility(View.GONE);
+                    ivQrCode.setVisibility(View.GONE);
+                    tvErrorQr.setText(errorMessage);
+                    tvErrorQr.setVisibility(View.VISIBLE);
+                }
+            });
+        });
 
         btnRegresar.setOnClickListener(v -> finish());
 
@@ -67,6 +170,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
             tilDetallePrecio.setError(null);
 
             String nombre = etDetalleNombre.getText().toString().trim();
+            String descripcion = etDetalleDescripcion.getText().toString().trim();
             String cantidadStr = etDetalleCantidad.getText().toString().trim();
             String precioStr = etDetallePrecio.getText().toString().trim();
             boolean esValido = true;
@@ -89,8 +193,8 @@ public class DetalleProductoActivity extends AppCompatActivity {
             int cantidad = Integer.parseInt(cantidadStr);
             double precio = Double.parseDouble(precioStr);
 
-            // Creacion del producto usando el constructor con el ID
-            Producto productoActualizado = new Producto(idProductoActual, nombre, cantidad, precio, imagenActualBytes);
+            // Creación del producto actualizado con ID, descripción y ruta QR
+            Producto productoActualizado = new Producto(idProductoActual, nombre, descripcion, cantidad, precio, imagenActualBytes, qrPathActual);
 
             Intent intentResultado = new Intent();
             intentResultado.putExtra("producto_actualizado", productoActualizado);

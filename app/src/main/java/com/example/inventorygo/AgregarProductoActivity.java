@@ -5,24 +5,34 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 public class AgregarProductoActivity extends AppCompatActivity {
 
-    private TextInputEditText etNombre, etCantidad, etPrecio;
+    private TextInputEditText etNombre, etDescripcion, etCantidad, etPrecio;
     private TextView tvEstadoFoto;
     private Bitmap fotoBitmap = null;
 
-    private com.google.android.material.textfield.TextInputLayout tilNombre;
-    private com.google.android.material.textfield.TextInputLayout tilCantidad;
-    private com.google.android.material.textfield.TextInputLayout tilPrecio;
+    private TextInputLayout tilNombre;
+    private TextInputLayout tilDescripcion;
+    private TextInputLayout tilCantidad;
+    private TextInputLayout tilPrecio;
+
+    private String qrPathActual = null;
+    private final QrCodeApiClient qrApiClient = new QrCodeApiClient();
 
     // Lanzador para la cámara
     private final ActivityResultLauncher<Void> tomarFotoLauncher = registerForActivityResult(
@@ -39,10 +49,8 @@ public class AgregarProductoActivity extends AppCompatActivity {
             new ActivityResultContracts.RequestPermission(),
             isGranted -> {
                 if (isGranted) {
-                    // Si el usuario acepta se abre la camara
                     tomarFotoLauncher.launch(null);
                 } else {
-                    // Si el usuario rechaza se muestra un mensaje
                     Toast.makeText(this, "Se necesita permiso para usar la cámara", Toast.LENGTH_SHORT).show();
                 }
             });
@@ -70,17 +78,91 @@ public class AgregarProductoActivity extends AppCompatActivity {
         setTitle("Nuevo producto");
 
         tilNombre = findViewById(R.id.tilNombre);
+        tilDescripcion = findViewById(R.id.tilDescripcion);
         tilCantidad = findViewById(R.id.tilCantidad);
         tilPrecio = findViewById(R.id.tilPrecio);
 
         etNombre = findViewById(R.id.etNombre);
+        etDescripcion = findViewById(R.id.etDescripcion);
         etCantidad = findViewById(R.id.etCantidad);
         etPrecio = findViewById(R.id.etPrecio);
 
         tvEstadoFoto = findViewById(R.id.tvEstadoFoto);
         Button btnFoto = findViewById(R.id.btnFoto);
+        Button btnGenerarQr = findViewById(R.id.btnGenerarQr);
         Button btnGuardar = findViewById(R.id.btnGuardar);
         Button btnCancelar = findViewById(R.id.btnCancelar);
+
+        ScrollView scrollViewAgregar = findViewById(R.id.scrollViewAgregar);
+        MaterialCardView cardContenedorQr = findViewById(R.id.cardContenedorQr);
+        ProgressBar pbCargandoQr = findViewById(R.id.pbCargandoQr);
+        ImageView ivQrCode = findViewById(R.id.ivQrCode);
+        TextView tvErrorQr = findViewById(R.id.tvErrorQr);
+        TextView tvTextoQr = findViewById(R.id.tvTextoQr);
+
+        btnGenerarQr.setOnClickListener(v -> {
+            tilNombre.setError(null);
+            String nombre = etNombre.getText().toString().trim();
+            if (nombre.isEmpty()) {
+                tilNombre.setError("Ingresa al menos el nombre del producto para generar el QR");
+                return;
+            }
+
+            String descripcion = etDescripcion.getText().toString().trim();
+            String cantStr = etCantidad.getText().toString().trim();
+            String precStr = etPrecio.getText().toString().trim();
+
+            int cant = 0;
+            double prec = 0.0;
+
+            try {
+                if (!cantStr.isEmpty()) cant = Integer.parseInt(cantStr);
+            } catch (NumberFormatException ignored) {}
+
+            try {
+                if (!precStr.isEmpty()) prec = Double.parseDouble(precStr);
+            } catch (NumberFormatException ignored) {}
+
+            String textoQr = QrUtils.generarTextoQr(-1, nombre, descripcion, cant, prec);
+            tvTextoQr.setText(textoQr);
+
+            cardContenedorQr.setVisibility(View.VISIBLE);
+            pbCargandoQr.setVisibility(View.VISIBLE);
+            ivQrCode.setVisibility(View.GONE);
+            tvErrorQr.setVisibility(View.GONE);
+
+            if (scrollViewAgregar != null) {
+                scrollViewAgregar.post(() -> scrollViewAgregar.fullScroll(View.FOCUS_DOWN));
+            }
+
+            qrApiClient.generarQrCode(textoQr, new QrCodeApiClient.QrCallback() {
+                @Override
+                public void onSuccess(Bitmap qrBitmap) {
+                    pbCargandoQr.setVisibility(View.GONE);
+                    ivQrCode.setImageBitmap(qrBitmap);
+                    ivQrCode.setVisibility(View.VISIBLE);
+                    tvErrorQr.setVisibility(View.GONE);
+
+                    // Registrar evento de Analytics
+                    AnalyticsHelper.logQrGenerado(AgregarProductoActivity.this, -1, nombre, true);
+
+                    String fileName = "qr_temp_" + System.currentTimeMillis() + ".png";
+                    qrPathActual = QrUtils.guardarBitmapQrEnDisco(AgregarProductoActivity.this, qrBitmap, fileName);
+
+                    if (scrollViewAgregar != null) {
+                        scrollViewAgregar.post(() -> scrollViewAgregar.fullScroll(View.FOCUS_DOWN));
+                    }
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    pbCargandoQr.setVisibility(View.GONE);
+                    ivQrCode.setVisibility(View.GONE);
+                    tvErrorQr.setText(errorMessage);
+                    tvErrorQr.setVisibility(View.VISIBLE);
+                }
+            });
+        });
 
         btnFoto.setOnClickListener(v -> {
             String[] opciones = {"Tomar con la cámara", "Elegir de la galería"};
@@ -89,7 +171,6 @@ public class AgregarProductoActivity extends AppCompatActivity {
                     .setTitle("Selecciona una opción")
                     .setItems(opciones, (dialog, which) -> {
                         if (which == 0) {
-                            // Verificacion de permiso de camara antes de lanzar la camara
                             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                                 tomarFotoLauncher.launch(null);
                             } else {
@@ -110,6 +191,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
             tilPrecio.setError(null);
 
             String nombre = etNombre.getText().toString().trim();
+            String descripcion = etDescripcion.getText().toString().trim();
             String cantidadStr = etCantidad.getText().toString().trim();
             String precioStr = etPrecio.getText().toString().trim();
 
@@ -138,11 +220,11 @@ public class AgregarProductoActivity extends AppCompatActivity {
             byte[] imagenBytes = null;
             if (fotoBitmap != null) {
                 java.io.ByteArrayOutputStream stream = new java.io.ByteArrayOutputStream();
-                fotoBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream);
+                fotoBitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
                 imagenBytes = stream.toByteArray();
             }
 
-            Producto nuevoProducto = new Producto(nombre, cantidad, precio, imagenBytes);
+            Producto nuevoProducto = new Producto(nombre, descripcion, cantidad, precio, imagenBytes, qrPathActual);
             Intent intentResultado = new Intent();
             intentResultado.putExtra("nuevo_producto", nuevoProducto);
             setResult(RESULT_OK, intentResultado);
