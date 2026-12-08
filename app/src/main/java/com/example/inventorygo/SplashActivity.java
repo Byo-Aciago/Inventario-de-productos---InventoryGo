@@ -7,6 +7,7 @@ import android.os.Looper;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.auth.FirebaseAuth;
 
+// Pantalla de presentación inicial que verifica el estado de autenticación del usuario
 public class SplashActivity extends AppCompatActivity {
 
     @Override
@@ -18,8 +19,10 @@ public class SplashActivity extends AppCompatActivity {
             getSupportActionBar().hide();
         }
 
+        // Mantiene la pantalla de presentación por un breve lapso antes de redirigir
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             Intent intent;
+            // Si el usuario ya está autenticado en Firebase redirige directamente al inventario
             if (FirebaseAuth.getInstance().getCurrentUser() != null) {
                 intent = new Intent(SplashActivity.this, MainActivity.class);
             } else {

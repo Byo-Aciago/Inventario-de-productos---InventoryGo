@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 
+
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "InventarioDB";
@@ -17,6 +18,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
+    // Crea la estructura inicial de la tabla de productos
     @Override
     public void onCreate(SQLiteDatabase db) {
         String createTable = "CREATE TABLE " + TABLE_PRODUCTOS + " (" +
@@ -30,6 +32,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL(createTable);
     }
 
+    // Aplica las migraciones de esquema al actualizar la versión de la base de datos
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
@@ -44,9 +47,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    // CRUD
+    // --- CRUD ---
 
-    // Create
+    // Inserta un registro de nuevo producto en SQLite
     public long insertarProducto(Producto producto) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -61,7 +64,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return id;
     }
 
-    // Read
+    // Recupera la lista completa de productos almacenados
     public ArrayList<Producto> obtenerTodosLosProductos() {
         ArrayList<Producto> lista = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -87,7 +90,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return lista;
     }
 
-    // Update
+    // Actualiza la información de un producto registrado
     public void actualizarProducto(Producto producto) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -102,7 +105,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.close();
     }
 
-    // Delete
+    // Elimina un producto por su identificador único
     public void eliminarProducto(int id) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.delete(TABLE_PRODUCTOS, "id = ?", new String[]{String.valueOf(id)});

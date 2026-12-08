@@ -2,16 +2,17 @@ package com.example.inventorygo;
 
 import java.io.Serializable;
 
+// Clase modelo para representar un producto del inventario
 public class Producto implements Serializable {
-    private int id; // Identificador para SQLite
+    private int id;
     private String nombre;
-    private String descripcion; // Descripción del producto
+    private String descripcion;
     private int cantidad;
     private double precioUnitario;
-    private byte[] imagenBytes; // Imagen en arreglo de bytes
-    private String qrPath; // Ruta del archivo QR guardado en almacenamiento interno
+    private byte[] imagenBytes;
+    private String qrPath;
 
-    // Constructor completo con descripción y QR path
+    // Constructores de la clase modelo
     public Producto(int id, String nombre, String descripcion, int cantidad, double precioUnitario, byte[] imagenBytes, String qrPath) {
         this.id = id;
         this.nombre = nombre;
@@ -22,22 +23,18 @@ public class Producto implements Serializable {
         this.qrPath = qrPath;
     }
 
-    // Constructor con ID y sin descripción
     public Producto(int id, String nombre, int cantidad, double precioUnitario, byte[] imagenBytes, String qrPath) {
         this(id, nombre, null, cantidad, precioUnitario, imagenBytes, qrPath);
     }
 
-    // Constructor completo sin QR path
     public Producto(int id, String nombre, String descripcion, int cantidad, double precioUnitario, byte[] imagenBytes) {
         this(id, nombre, descripcion, cantidad, precioUnitario, imagenBytes, null);
     }
 
-    // Constructor con ID sin descripción ni QR path
     public Producto(int id, String nombre, int cantidad, double precioUnitario, byte[] imagenBytes) {
         this(id, nombre, null, cantidad, precioUnitario, imagenBytes, null);
     }
 
-    // Constructor sin ID con descripción y QR path
     public Producto(String nombre, String descripcion, int cantidad, double precioUnitario, byte[] imagenBytes, String qrPath) {
         this.nombre = nombre;
         this.descripcion = descripcion;
@@ -47,22 +44,19 @@ public class Producto implements Serializable {
         this.qrPath = qrPath;
     }
 
-    // Constructor sin ID sin descripción con QR path
     public Producto(String nombre, int cantidad, double precioUnitario, byte[] imagenBytes, String qrPath) {
         this(nombre, null, cantidad, precioUnitario, imagenBytes, qrPath);
     }
 
-    // Constructor sin ID con descripción sin QR path
     public Producto(String nombre, String descripcion, int cantidad, double precioUnitario, byte[] imagenBytes) {
         this(nombre, descripcion, cantidad, precioUnitario, imagenBytes, null);
     }
 
-    // Constructor sin ID, sin descripción y sin QR path
     public Producto(String nombre, int cantidad, double precioUnitario, byte[] imagenBytes) {
         this(nombre, null, cantidad, precioUnitario, imagenBytes, null);
     }
 
-    // Getters y Setters
+    // Métodos Getters y Setters
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
@@ -84,6 +78,7 @@ public class Producto implements Serializable {
     public String getQrPath() { return qrPath; }
     public void setQrPath(String qrPath) { this.qrPath = qrPath; }
 
+    // Calcula el valor total en inventario para este producto
     public double getTotal() {
         return cantidad * precioUnitario;
     }

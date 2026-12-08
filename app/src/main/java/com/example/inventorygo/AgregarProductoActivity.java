@@ -22,6 +22,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 public class AgregarProductoActivity extends AppCompatActivity {
 
+
     private TextInputEditText etNombre, etDescripcion, etCantidad, etPrecio;
     private TextView tvEstadoFoto;
     private Bitmap fotoBitmap = null;
@@ -34,7 +35,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
     private String qrPathActual = null;
     private final QrCodeApiClient qrApiClient = new QrCodeApiClient();
 
-    // Lanzador para la cámara
+    // Lanzador para captura de fotografía desde la cámara
     private final ActivityResultLauncher<Void> tomarFotoLauncher = registerForActivityResult(
             new ActivityResultContracts.TakePicturePreview(),
             result -> {
@@ -44,7 +45,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
                 }
             });
 
-    // Lanzador para pedir el permiso de la cámara
+    // Lanzador para solicitud de permiso de uso de la cámara
     private final ActivityResultLauncher<String> pedirPermisoCamaraLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),
             isGranted -> {
@@ -55,7 +56,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
                 }
             });
 
-    // Lanzador para la galería
+    // Lanzador para selección de imágenes desde la galería del dispositivo
     private final ActivityResultLauncher<String> seleccionarGaleriaLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
             uri -> {
@@ -77,6 +78,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
         setContentView(R.layout.activity_agregar_producto);
         setTitle("Nuevo producto");
 
+        // Obtiene referencias de los componentes de entrada y botones
         tilNombre = findViewById(R.id.tilNombre);
         tilDescripcion = findViewById(R.id.tilDescripcion);
         tilCantidad = findViewById(R.id.tilCantidad);
@@ -93,6 +95,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
         Button btnGuardar = findViewById(R.id.btnGuardar);
         Button btnCancelar = findViewById(R.id.btnCancelar);
 
+        // Obtiene referencias de los componentes del contenedor del código QR
         ScrollView scrollViewAgregar = findViewById(R.id.scrollViewAgregar);
         MaterialCardView cardContenedorQr = findViewById(R.id.cardContenedorQr);
         ProgressBar pbCargandoQr = findViewById(R.id.pbCargandoQr);
@@ -100,6 +103,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
         TextView tvErrorQr = findViewById(R.id.tvErrorQr);
         TextView tvTextoQr = findViewById(R.id.tvTextoQr);
 
+        // Genera y previsualiza el código QR consumiendo el cliente API
         btnGenerarQr.setOnClickListener(v -> {
             tilNombre.setError(null);
             String nombre = etNombre.getText().toString().trim();
@@ -164,6 +168,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
             });
         });
 
+        // Muestra el diálogo para seleccionar el origen de la fotografía
         btnFoto.setOnClickListener(v -> {
             String[] opciones = {"Tomar con la cámara", "Elegir de la galería"};
 
@@ -185,6 +190,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
 
         btnCancelar.setOnClickListener(v -> finish());
 
+        // Valida los campos obligatorios y envía el nuevo producto de regreso a MainActivity
         btnGuardar.setOnClickListener(v -> {
             tilNombre.setError(null);
             tilCantidad.setError(null);
@@ -217,6 +223,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
             int cantidad = Integer.parseInt(cantidadStr);
             double precio = Double.parseDouble(precioStr);
 
+            // Convierte la imagen capturada a un arreglo de bytes en formato PNG
             byte[] imagenBytes = null;
             if (fotoBitmap != null) {
                 java.io.ByteArrayOutputStream stream = new java.io.ByteArrayOutputStream();
@@ -224,6 +231,7 @@ public class AgregarProductoActivity extends AppCompatActivity {
                 imagenBytes = stream.toByteArray();
             }
 
+            // Crea el objeto del producto y envía el resultado a la actividad principal
             Producto nuevoProducto = new Producto(nombre, descripcion, cantidad, precio, imagenBytes, qrPathActual);
             Intent intentResultado = new Intent();
             intentResultado.putExtra("nuevo_producto", nuevoProducto);

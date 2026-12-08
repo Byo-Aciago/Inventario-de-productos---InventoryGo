@@ -5,11 +5,13 @@ import android.os.Bundle;
 import android.util.Log;
 import com.google.firebase.analytics.FirebaseAnalytics;
 
+
 public class AnalyticsHelper {
 
     private static final String TAG = "AnalyticsHelper";
     private static FirebaseAnalytics mFirebaseAnalytics;
 
+    // Obtiene la instancia singleton de FirebaseAnalytics
     private static FirebaseAnalytics getInstance(Context context) {
         if (mFirebaseAnalytics == null && context != null) {
             mFirebaseAnalytics = FirebaseAnalytics.getInstance(context.getApplicationContext());
@@ -17,6 +19,7 @@ public class AnalyticsHelper {
         return mFirebaseAnalytics;
     }
 
+    // Registra el evento de inicio de sesión exitoso
     public static void logLogin(Context context) {
         FirebaseAnalytics analytics = getInstance(context);
         if (analytics != null) {
@@ -27,6 +30,7 @@ public class AnalyticsHelper {
         }
     }
 
+    // Registra el evento de creación de cuenta de usuario
     public static void logRegistro(Context context) {
         FirebaseAnalytics analytics = getInstance(context);
         if (analytics != null) {
@@ -37,6 +41,7 @@ public class AnalyticsHelper {
         }
     }
 
+    // Registra la creación de un nuevo producto en el inventario
     public static void logProductoCreado(Context context, String nombre, boolean tieneFoto, boolean tieneQr) {
         FirebaseAnalytics analytics = getInstance(context);
         if (analytics != null) {
@@ -49,6 +54,7 @@ public class AnalyticsHelper {
         }
     }
 
+    // Registra la modificación de los datos de un producto existente
     public static void logProductoEditado(Context context, int id, String nombre) {
         FirebaseAnalytics analytics = getInstance(context);
         if (analytics != null) {
@@ -60,6 +66,7 @@ public class AnalyticsHelper {
         }
     }
 
+    // Registra la generación de un código QR para un producto
     public static void logQrGenerado(Context context, int id, String nombre, boolean esNuevo) {
         FirebaseAnalytics analytics = getInstance(context);
         if (analytics != null) {

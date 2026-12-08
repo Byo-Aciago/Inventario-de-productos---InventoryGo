@@ -20,12 +20,13 @@ import com.google.firebase.auth.FirebaseAuth;
 import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
+
     private ArrayList<Producto> listaProductos;
     private ArrayList<Producto> listaOriginal;
     private ProductoAdapter adapter;
     private DatabaseHelper dbHelper;
 
-    // Lanzador para agregar
+    // Lanzador de resultados para la creación de un nuevo producto
     private final ActivityResultLauncher<Intent> agregarProductoLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -40,12 +41,12 @@ public class MainActivity extends AppCompatActivity {
                     }
 
                     if (nuevoProducto != null) {
-                        // Guardar en SQLite
+                        // Persiste el nuevo producto en SQLite
                         dbHelper.insertarProducto(nuevoProducto);
-                        actualizarListaDesdeDB(); // Refrescar la vista
+                        actualizarListaDesdeDB();
                         Snackbar.make(findViewById(android.R.id.content), "Producto agregado exitosamente", Snackbar.LENGTH_SHORT).show();
 
-                        // Registrar evento de Analytics
+                        // Registra evento personalizado en Firebase Analytics
                         AnalyticsHelper.logProductoCreado(this, nuevoProducto.getNombre(),
                                 nuevoProducto.getImagenBytes() != null,
                                 nuevoProducto.getQrPath() != null);
@@ -53,7 +54,7 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
 
-    // Lanzador para editar
+    // Lanzador de resultados para la edición de un producto existente
     private final ActivityResultLauncher<Intent> editarProductoLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -68,12 +69,12 @@ public class MainActivity extends AppCompatActivity {
                     }
 
                     if (productoActualizado != null) {
-                        // Actualizar en SQLite usando su ID
+                        // Actualiza el producto existente en SQLite
                         dbHelper.actualizarProducto(productoActualizado);
-                        actualizarListaDesdeDB(); // Refrescar la vista
+                        actualizarListaDesdeDB();
                         Snackbar.make(findViewById(android.R.id.content), "Producto actualizado correctamente", Snackbar.LENGTH_SHORT).show();
 
-                        // Registrar evento de Analytics
+                        // Registra evento personalizado en Firebase Analytics
                         AnalyticsHelper.logProductoEditado(this, productoActualizado.getId(), productoActualizado.getNombre());
                     }
                 }
@@ -84,7 +85,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // Inicializar SQLite
+        // Inicializa el ayudante de base de datos SQLite
         dbHelper = new DatabaseHelper(this);
 
         RecyclerView recyclerView = findViewById(R.id.recyclerViewProductos);
@@ -92,7 +93,7 @@ public class MainActivity extends AppCompatActivity {
         Button btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
         EditText etBuscador = findViewById(R.id.etBuscador);
 
-        // Configurar Botón Cerrar Sesión
+        // Configura el cierre de sesión con Firebase Auth
         btnCerrarSesion.setOnClickListener(v -> {
             FirebaseAuth.getInstance().signOut();
             Toast.makeText(MainActivity.this, "Sesión cerrada", Toast.LENGTH_SHORT).show();
@@ -101,18 +102,15 @@ public class MainActivity extends AppCompatActivity {
             finish();
         });
 
-        // Configurar RecyclerView
+        // Configura el RecyclerView y carga los datos desde la base de datos local
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-
-        // Cargar datos iniciales desde la base de datos
         listaOriginal = dbHelper.obtenerTodosLosProductos();
         listaProductos = new ArrayList<>(listaOriginal);
 
-        // Configurar Adaptador con los taps
+        // Configura el adaptador con eventos de clic normal y clic prolongado
         adapter = new ProductoAdapter(listaProductos, new ProductoAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(Producto producto) {
-                // Tap normal: Editar
                 Intent intent = new Intent(MainActivity.this, DetalleProductoActivity.class);
                 intent.putExtra("producto_editar", producto);
                 editarProductoLauncher.launch(intent);
@@ -120,12 +118,11 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onItemLongClick(Producto producto) {
-                // Tap largo: Eliminar
+                // Diálogo de confirmación para eliminar un producto
                 new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
                         .setTitle("Eliminar Producto")
                         .setMessage("¿Estás seguro de que deseas eliminar este producto?")
                         .setPositiveButton("Sí, eliminar", (dialog, which) -> {
-                            // Eliminar de SQLite
                             dbHelper.eliminarProducto(producto.getId());
                             actualizarListaDesdeDB();
                             Snackbar.make(findViewById(android.R.id.content), "Producto eliminado", Snackbar.LENGTH_SHORT).show();
@@ -137,7 +134,7 @@ public class MainActivity extends AppCompatActivity {
 
         recyclerView.setAdapter(adapter);
 
-        // Configurar buscador
+        // Configura el buscador en tiempo real por coincidencia de nombre
         etBuscador.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -163,14 +160,13 @@ public class MainActivity extends AppCompatActivity {
             public void afterTextChanged(Editable s) {}
         });
 
-        // Botón Agregar
         btnAgregar.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, AgregarProductoActivity.class);
             agregarProductoLauncher.launch(intent);
         });
     }
 
-    // Método de apoyo para recargar la lista directamente desde SQLite
+    // Refresca la lista de productos recargando los datos desde SQLite
     private void actualizarListaDesdeDB() {
         listaOriginal = dbHelper.obtenerTodosLosProductos();
         listaProductos.clear();

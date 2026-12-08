@@ -38,9 +38,10 @@ public class LoginActivity extends AppCompatActivity {
         if (getSupportActionBar() != null) {
             getSupportActionBar().hide();
         }
-
+        // Obtiene la instancia de Firebase Authentication para autenticar usuarios
         mAuth = FirebaseAuth.getInstance();
 
+        // Obtiene referencias a las vistas declaradas en el xml
         tvTituloLogin = findViewById(R.id.tvTituloLogin);
         tvToggleModo = findViewById(R.id.tvToggleModo);
 
@@ -59,9 +60,10 @@ public class LoginActivity extends AppCompatActivity {
 
         btnLogin.setOnClickListener(v -> procesarAutenticacion());
     }
-
+    // Alterna la interfaz de usuario entre modo "Iniciar Sesión" y modo "Crear Cuenta"
     private void cambiarModo(boolean modoRegistro) {
         this.esModoRegistro = modoRegistro;
+        // Limpia errores previos
         tilEmail.setError(null);
         tilPassword.setError(null);
         tilConfirmPassword.setError(null);
@@ -78,18 +80,18 @@ public class LoginActivity extends AppCompatActivity {
             tvToggleModo.setText("¿No tienes cuenta? Regístrate aquí");
         }
     }
-
+    // Valida campos y ejecuta la autenticación en Firebase
     private void procesarAutenticacion() {
         tilEmail.setError(null);
         tilPassword.setError(null);
         tilConfirmPassword.setError(null);
-
+        // Lee y limpia los valores de los campos
         String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
         String password = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
         String confirmPassword = etConfirmPassword.getText() != null ? etConfirmPassword.getText().toString().trim() : "";
 
         boolean esValido = true;
-
+        // Valida correo: no vacío y formato válido
         if (email.isEmpty()) {
             tilEmail.setError("Ingresa tu correo electrónico");
             esValido = false;
@@ -97,7 +99,7 @@ public class LoginActivity extends AppCompatActivity {
             tilEmail.setError("Ingresa un correo electrónico válido");
             esValido = false;
         }
-
+        // Valida contraseña, no vacío y mínimo 6 caracteres
         if (password.isEmpty()) {
             tilPassword.setError("Ingresa tu contraseña");
             esValido = false;
@@ -105,7 +107,7 @@ public class LoginActivity extends AppCompatActivity {
             tilPassword.setError("La contraseña debe tener al menos 6 caracteres");
             esValido = false;
         }
-
+        // Valida confirmar contraseña (en modo registro)
         if (esModoRegistro) {
             if (confirmPassword.isEmpty()) {
                 tilConfirmPassword.setError("Confirma tu contraseña");
@@ -119,7 +121,7 @@ public class LoginActivity extends AppCompatActivity {
         if (!esValido) return;
 
         setLoading(true);
-
+        // Crea cuenta o inicia sesión según el modo
         if (esModoRegistro) {
             mAuth.createUserWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this, task -> {
@@ -152,13 +154,13 @@ public class LoginActivity extends AppCompatActivity {
         btnLogin.setEnabled(!loading);
         tvToggleModo.setEnabled(!loading);
     }
-
+    // Navega a MainActivity y cierra la actividad de login
     private void navegarAMain() {
         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
         startActivity(intent);
         finish();
     }
-
+    // Excepciones de Firebase en mensajes legibles para el usuario
     private void manejarErrorFirebase(Exception exception) {
         String mensajeError = "Error al autenticar con el servidor.";
         if (exception instanceof FirebaseAuthInvalidUserException || exception instanceof FirebaseAuthInvalidCredentialsException) {

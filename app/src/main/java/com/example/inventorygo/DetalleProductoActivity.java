@@ -17,13 +17,15 @@ import com.google.android.material.textfield.TextInputLayout;
 
 public class DetalleProductoActivity extends AppCompatActivity {
 
+    // Componentes de la interfaz de usuario
     private TextInputLayout tilDetalleNombre, tilDetalleDescripcion, tilDetalleCantidad, tilDetallePrecio;
     private TextInputEditText etDetalleNombre, etDetalleDescripcion, etDetalleCantidad, etDetallePrecio;
     private ImageView ivDetalleFoto;
 
+    // Estado del producto en edición
     private byte[] imagenActualBytes = null;
-    private int idProductoActual = -1; // Para guardar el ID de SQLite
-    private String qrPathActual = null; // Ruta del archivo QR guardado
+    private int idProductoActual = -1;
+    private String qrPathActual = null;
 
     private final QrCodeApiClient qrApiClient = new QrCodeApiClient();
 
@@ -33,6 +35,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
         setContentView(R.layout.activity_detalle_producto);
         setTitle("Detalle y Edición");
 
+        // Obtiene referencias de las vistas del formulario
         tilDetalleNombre = findViewById(R.id.tilDetalleNombre);
         tilDetalleDescripcion = findViewById(R.id.tilDetalleDescripcion);
         tilDetalleCantidad = findViewById(R.id.tilDetalleCantidad);
@@ -48,6 +51,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
         Button btnActualizar = findViewById(R.id.btnActualizar);
         Button btnRegresar = findViewById(R.id.btnRegresar);
 
+        // Obtiene referencias de los componentes del contenedor del código QR
         ScrollView scrollViewDetalle = findViewById(R.id.scrollViewDetalle);
         MaterialCardView cardContenedorQr = findViewById(R.id.cardContenedorQr);
         ProgressBar pbCargandoQr = findViewById(R.id.pbCargandoQr);
@@ -55,6 +59,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
         TextView tvErrorQr = findViewById(R.id.tvErrorQr);
         TextView tvTextoQr = findViewById(R.id.tvTextoQr);
 
+        // Carga los datos del producto pasados a través del Intent
         Producto producto = null;
         if (getIntent().hasExtra("producto_editar")) {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
@@ -83,7 +88,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
                 ivDetalleFoto.setImageBitmap(bitmap);
             }
 
-            // Si ya existe un QR guardado localmente en disco, cargarlo directamente sin llamar a la red
+            // Carga el código QR desde almacenamiento local si ya está generado
             if (qrPathActual != null && !qrPathActual.trim().isEmpty()) {
                 Bitmap qrBitmap = QrUtils.cargarBitmapDesdeDisco(qrPathActual);
                 if (qrBitmap != null) {
@@ -97,6 +102,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
             }
         }
 
+        // Genera y previsualiza el código QR consumiendo la API remota
         btnGenerarQr.setOnClickListener(v -> {
             tilDetalleNombre.setError(null);
             String nombre = etDetalleNombre.getText().toString().trim();
@@ -140,7 +146,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
                     ivQrCode.setVisibility(View.VISIBLE);
                     tvErrorQr.setVisibility(View.GONE);
 
-                    // Guardar QR en almacenamiento interno del dispositivo
+                    // Guarda la imagen del código QR en el almacenamiento del dispositivo
                     String fileName = "qr_prod_" + (idProductoActual > 0 ? idProductoActual : System.currentTimeMillis()) + ".png";
                     qrPathActual = QrUtils.guardarBitmapQrEnDisco(DetalleProductoActivity.this, qrBitmap, fileName);
 
@@ -164,6 +170,7 @@ public class DetalleProductoActivity extends AppCompatActivity {
 
         btnRegresar.setOnClickListener(v -> finish());
 
+        // Valida campos y retorna los datos actualizados del producto a la actividad principal
         btnActualizar.setOnClickListener(v -> {
             tilDetalleNombre.setError(null);
             tilDetalleCantidad.setError(null);
@@ -193,7 +200,6 @@ public class DetalleProductoActivity extends AppCompatActivity {
             int cantidad = Integer.parseInt(cantidadStr);
             double precio = Double.parseDouble(precioStr);
 
-            // Creación del producto actualizado con ID, descripción y ruta QR
             Producto productoActualizado = new Producto(idProductoActual, nombre, descripcion, cantidad, precio, imagenActualBytes, qrPathActual);
 
             Intent intentResultado = new Intent();

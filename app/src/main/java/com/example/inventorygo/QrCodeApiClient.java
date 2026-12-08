@@ -20,8 +20,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+// Cliente de red para consumir la API de Barcodes.dev y generar imágenes QR
 public class QrCodeApiClient {
 
+    // Interfaz de callback para notificar resultados al hilo principal
     public interface QrCallback {
         void onSuccess(Bitmap qrBitmap);
         void onError(String errorMessage);
@@ -34,10 +36,12 @@ public class QrCodeApiClient {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    // Ejecuta la petición POST a la API en un hilo secundario
     public void generarQrCode(String text, QrCallback callback) {
         executor.execute(() -> {
             HttpURLConnection connection = null;
             try {
+                // Construye el cuerpo JSON de la petición
                 JSONObject jsonBody = new JSONObject();
                 jsonBody.put("text", text);
                 jsonBody.put("error_correction", "M");
@@ -45,6 +49,7 @@ public class QrCodeApiClient {
                 jsonBody.put("border", 4);
                 jsonBody.put("image_format", "PNG");
 
+                // Configura la conexión HTTP POST
                 URL url = new URL(API_URL);
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("POST");
@@ -55,6 +60,7 @@ public class QrCodeApiClient {
                 connection.setReadTimeout(TIMEOUT_MS);
                 connection.setDoOutput(true);
 
+                // Envía el cuerpo JSON
                 byte[] input = jsonBody.toString().getBytes(StandardCharsets.UTF_8);
                 try (OutputStream os = connection.getOutputStream()) {
                     os.write(input, 0, input.length);
@@ -64,6 +70,7 @@ public class QrCodeApiClient {
                 String contentType = connection.getContentType();
                 Log.d(TAG, "HTTP Response Code: " + responseCode + ", Content-Type: " + contentType);
 
+                // Obtiene el stream de entrada o de error según el código HTTP
                 InputStream inputStream = (responseCode >= 200 && responseCode < 300)
                         ? connection.getInputStream()
                         : connection.getErrorStream();
@@ -74,7 +81,7 @@ public class QrCodeApiClient {
                     return;
                 }
 
-                // Leer el stream completo una sola vez
+                // Lee el contenido completo de la respuesta una sola vez
                 byte[] responseBytes;
                 try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
                     byte[] buffer = new byte[4096];
@@ -100,7 +107,7 @@ public class QrCodeApiClient {
 
                 byte[] imageBytes = null;
 
-                // Si la respuesta es JSON (formato retornado por la API barcodes.dev v1)
+                // Procesa la respuesta según el tipo de contenido (JSON con Base64 o binario directo)
                 if (contentType != null && contentType.toLowerCase().contains("application/json")) {
                     String jsonString = new String(responseBytes, StandardCharsets.UTF_8);
                     Log.d(TAG, "Respuesta JSON recibida: " + jsonString);
@@ -120,10 +127,8 @@ public class QrCodeApiClient {
                         return;
                     }
                 } else if (contentType != null && contentType.toLowerCase().startsWith("image/")) {
-                    // Si la respuesta fue binario directo de imagen
                     imageBytes = responseBytes;
                 } else {
-                    // Intentar decodificar si vino como JSON sin el encabezado Content-Type explícito
                     String responseString = new String(responseBytes, StandardCharsets.UTF_8).trim();
                     if (responseString.startsWith("{")) {
                         try {
@@ -148,6 +153,7 @@ public class QrCodeApiClient {
                     return;
                 }
 
+                // Decodifica la imagen en un objeto Bitmap
                 Bitmap bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length);
                 if (bitmap != null && bitmap.getWidth() > 0 && bitmap.getHeight() > 0) {
                     Log.d(TAG, "Bitmap QR creado con éxito. Dimensiones: " + bitmap.getWidth() + "x" + bitmap.getHeight());
@@ -174,10 +180,12 @@ public class QrCodeApiClient {
         });
     }
 
+    // Publica el resultado exitoso en el hilo de la interfaz de usuario
     private void postSuccess(QrCallback callback, Bitmap bitmap) {
         mainHandler.post(() -> callback.onSuccess(bitmap));
     }
 
+    // Publica un error en el hilo de la interfaz de usuario
     private void postError(QrCallback callback, String message) {
         mainHandler.post(() -> callback.onError(message));
     }

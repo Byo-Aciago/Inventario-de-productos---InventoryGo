@@ -11,12 +11,13 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 
+// Adaptador para gestionar el renderizado de productos en el RecyclerView
 public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.ProductoViewHolder> {
 
     private List<Producto> productos;
     private OnItemClickListener listener;
 
-    // Interfaz para manejar los clics desde el MainActivity
+    // Interfaz para manejar los eventos de clic y clic largo en los elementos del listado
     public interface OnItemClickListener {
         void onItemClick(Producto producto);
         void onItemLongClick(Producto producto);
@@ -27,6 +28,7 @@ public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.Produc
         this.listener = listener;
     }
 
+    // Actualiza la lista de productos y notifica los cambios a la vista
     public void actualizarLista(List<Producto> nuevaLista) {
         this.productos = nuevaLista;
         notifyDataSetChanged();
@@ -39,6 +41,7 @@ public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.Produc
         return new ProductoViewHolder(view);
     }
 
+    // Enlaza los datos del producto con las vistas del ViewHolder
     @Override
     public void onBindViewHolder(@NonNull ProductoViewHolder holder, int position) {
         Producto producto = productos.get(position);
@@ -47,14 +50,15 @@ public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.Produc
         holder.tvCantidad.setText("Cantidad: " + producto.getCantidad());
         holder.tvPrecio.setText(String.format("Q. %.2f", producto.getPrecioUnitario()));
 
+        // Muestra la imagen cargada o la limpia si no posee imagen asociada
         if (producto.getImagenBytes() != null) {
             Bitmap bitmap = BitmapFactory.decodeByteArray(producto.getImagenBytes(), 0, producto.getImagenBytes().length);
             holder.ivFoto.setImageBitmap(bitmap);
         } else {
-            holder.ivFoto.setImageDrawable(null); // Muestra el fondo gris
+            holder.ivFoto.setImageDrawable(null);
         }
 
-        // Configurar los clics
+        // Configura los escuchadores de eventos
         holder.itemView.setOnClickListener(v -> listener.onItemClick(producto));
         holder.itemView.setOnLongClickListener(v -> {
             listener.onItemLongClick(producto);
@@ -67,6 +71,7 @@ public class ProductoAdapter extends RecyclerView.Adapter<ProductoAdapter.Produc
         return productos.size();
     }
 
+    // ViewHolder para mantener las referencias de los elementos gráficos de la celda
     public static class ProductoViewHolder extends RecyclerView.ViewHolder {
         ImageView ivFoto;
         TextView tvNombre, tvCantidad, tvPrecio;
