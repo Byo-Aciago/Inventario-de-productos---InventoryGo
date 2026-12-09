@@ -17,7 +17,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 public class DetalleProductoActivity extends AppCompatActivity {
 
-    // Componentes de la interfaz de usuario
+
     private TextInputLayout tilDetalleNombre, tilDetalleDescripcion, tilDetalleCantidad, tilDetallePrecio;
     private TextInputEditText etDetalleNombre, etDetalleDescripcion, etDetalleCantidad, etDetallePrecio;
     private ImageView ivDetalleFoto;

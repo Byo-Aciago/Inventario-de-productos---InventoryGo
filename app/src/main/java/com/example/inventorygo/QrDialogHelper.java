@@ -11,15 +11,19 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 
+
 public class QrDialogHelper {
 
+    // Interfaz para suministrar dinámicamente el texto a codificar en el código QR
     public interface QrTextProvider {
         String getQrText();
     }
 
+    // Construye y muestra el AlertDialog personalizado para visualizar el código QR generado
     public static void mostrarDialogoQr(Context context, QrCodeApiClient apiClient, QrTextProvider textProvider) {
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_qr_code, null);
 
+        // Obtiene referencias de los componentes del diálogo
         ProgressBar pbCargando = view.findViewById(R.id.pbCargandoQr);
         ImageView ivQr = view.findViewById(R.id.ivQrCode);
         TextView tvTexto = view.findViewById(R.id.tvTextoQr);
@@ -37,17 +41,20 @@ public class QrDialogHelper {
 
         btnCerrar.setOnClickListener(v -> dialog.dismiss());
 
+        // Re-solicita el texto actualizado y vuelve a consultar la API al presionar Regenerar
         btnRegenerar.setOnClickListener(v -> {
             String nuevoTexto = textProvider.getQrText();
             tvTexto.setText(nuevoTexto);
             cargarQr(apiClient, nuevoTexto, pbCargando, ivQr, tvError);
         });
 
+        // Inicia la carga de la imagen QR desde la API
         cargarQr(apiClient, textoQrInicial, pbCargando, ivQr, tvError);
 
         dialog.show();
     }
 
+    // Realiza la llamada asíncrona a la API y actualiza la interfaz con la imagen o mensaje de error
     private static void cargarQr(QrCodeApiClient apiClient, String textoQr,
                                  ProgressBar pbCargando, ImageView ivQr,
                                  TextView tvError) {

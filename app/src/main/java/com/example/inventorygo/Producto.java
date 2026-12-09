@@ -2,7 +2,7 @@ package com.example.inventorygo;
 
 import java.io.Serializable;
 
-// Clase modelo para representar un producto del inventario
+
 public class Producto implements Serializable {
     private int id;
     private String nombre;

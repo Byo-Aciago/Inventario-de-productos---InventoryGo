@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Cliente de red para consumir la API de Barcodes.dev y generar imágenes QR
+
 public class QrCodeApiClient {
 
     // Interfaz de callback para notificar resultados al hilo principal

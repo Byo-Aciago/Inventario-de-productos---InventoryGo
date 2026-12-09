@@ -9,7 +9,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Locale;
 
-// Utilidades para formatear texto de QR y gestionar archivos de imágenes QR en almacenamiento interno
 public class QrUtils {
 
     private static final String TAG = "QrUtils";
